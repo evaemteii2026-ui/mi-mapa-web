@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plataforma geoespacial - Eduardo Castañeta Guillen</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v10.2.1/ol.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f6f9;
+      color: #222;
+    }
+    .app-container { max-width: 1240px; margin: 0 auto; }
+    .app-title {
+      margin: 0 0 16px;
+      color: #1b3a57;
+      font-size: 1.5rem;
+    }
+    .main-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 10px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    .nav-button {
+      border: 1px solid #cbd5e0;
+      background: #f8fafc;
+      color: #1b3a57;
+      padding: 10px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .92rem;
+    }
+    .nav-button:hover { background: #e6f0fa; }
+    .nav-button.active { background: #1b3a57; color: #fff; border-color: #1b3a57; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    /* Sección 1: estilos del perfil */
+    .section1 .cv-card {
+      max-width: 980px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .section1 .cv-header {
+      background: #1b3a57;
+      color: #fff;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .section1 .cv-photo {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #fff;
+      background: #dce4ec;
+    }
+    .section1 .cv-header h1 { margin: 0; font-size: 1.6rem; }
+    .section1 .cv-header p { margin: 6px 0 0; opacity: .9; }
+    .section1 .cv-body {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      padding: 24px;
+    }
+    .section1 .cv-side {
+      background: #f8fafc;
+      border: 1px solid #e1e8f0;
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .section1 h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      color: #1b3a57;
+      border-bottom: 2px solid #e1e8f0;
+      padding-bottom: 4px;
+    }
+    .section1 ul { padding-left: 18px; margin: 0 0 16px; line-height: 1.5; }
+    .section1 .tag {
+      display: inline-block;
+      background: #e6f0fa;
+      color: #1b4f82;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: .8rem;
+      margin: 0 4px 6px 0;
+      font-weight: 600;
+    }
+    .section1 .item { margin-bottom: 14px; }
+    .section1 .item strong { color: #1b3a57; }
+    .section1 .meta { font-size: .85rem; color: #666; margin: 2px 0 4px; }
+
+    /* Sección 2: estilos del visor WMS */
+    .section2 .visor-card {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .section2 .visor-header {
+      background: #1b3a57;
+      color: #fff;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section2 .visor-header h1 { margin: 0; font-size: 1.35rem; }
+    .section2 .visor-header p { margin: 4px 0 0; font-size: .88rem; opacity: .88; }
+    .section2 .btn-center {
+      background: #2b6cb0;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.35);
+      padding: 8px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .section2 .btn-center:hover { background: #1e4e8c; }
+    .section2 .visor-body {
+      display: flex;
+      gap: 16px;
+      padding: 18px;
+      height: 560px;
+    }
+    .section2 #panel-capas {
+      width: 300px;
+      flex-shrink: 0;
+      background: #f8fafc;
+      border: 1px solid #d9e0e7;
+      border-radius: 6px;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    .section2 #panel-capas h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #1b3a57;
+      border-bottom: 1px solid #d9e0e7;
+      padding-bottom: 6px;
+    }
+    .section2 .control-capa {
+      background: #fff;
+      border: 1px solid #d9e0e7;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .section2 .control-capa label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: .9rem;
+      cursor: pointer;
+    }
+    .section2 .tipo-capa { font-size: .75rem; color: #666; margin: 2px 0 8px 23px; }
+    .section2 .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .8rem;
+      color: #333;
+    }
+    .section2 .slider-box input[type="range"] { flex-grow: 1; cursor: pointer; }
+    .section2 #map {
+      flex-grow: 1;
+      min-width: 0;
+      height: 100%;
+      border: 1px solid #d9e0e7;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .section2 #diagnostico {
+      margin: 0 18px 18px;
+      padding: 10px 14px;
+      background: #eef4fa;
+      border-left: 4px solid #2b6cb0;
+      border-radius: 4px;
+      font-size: .84rem;
+      color: #1b3a57;
+    }
+
+
+    /* Sección 3: estilos de descargas KML */
+    .section3 .descargas-card {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .section3 .descargas-header {
+      background: #1b3a57;
+      color: #fff;
+      padding: 16px 22px;
+    }
+    .section3 .descargas-header h1 { margin: 0; font-size: 1.35rem; }
+    .section3 .descargas-header p { margin: 4px 0 0; font-size: .88rem; opacity: .88; }
+    .section3 .descargas-header a { color: #9ad0ff; }
+    .section3 .descargas-body { padding: 18px; }
+    .section3 .descargas-body h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: #1b3a57;
+      border-bottom: 2px solid #e1e8f0;
+      padding-bottom: 4px;
+    }
+    .section3 .meta { font-size: .88rem; color: #666; margin: 4px 0 10px; }
+    .section3 .panel { margin-bottom: 22px; }
+    .section3 .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .section3 .student-card {
+      background: #f8fafc;
+      border: 1px solid #d9e0e7;
+      border-radius: 6px;
+      padding: 14px;
+    }
+    .section3 .student-card h3 { margin: 0 0 2px; font-size: 1.1rem; color: #1b3a57; }
+    .section3 .workspace { color: #666; font-size: .85rem; margin-bottom: 10px; }
+    .section3 .layer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid #e1e8f0;
+      font-size: .9rem;
+    }
+    .section3 .btn {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 5px;
+      background: #2b6cb0;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      font-size: .82rem;
+      white-space: nowrap;
+      border: none;
+      cursor: pointer;
+    }
+    .section3 .btn:hover { background: #1e4e8c; }
+    .section3 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .section3 input, .section3 textarea {
+      width: 100%;
+      background: #fff;
+      color: #222;
+      border: 1px solid #cbd5e0;
+      border-radius: 5px;
+      padding: 9px;
+      font-family: inherit;
+    }
+    .section3 .status { margin-top: 8px; font-size: .88rem; color: #1b3a57; }
+
+
+    /* Sección 4: mapa QGIS Cloud */
+    .section4 .qgis-card {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .section4 .qgis-header {
+      background: #1b3a57;
+      color: #fff;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section4 .qgis-header h1 { margin: 0; font-size: 1.35rem; }
+    .section4 .qgis-header p { margin: 4px 0 0; font-size: .88rem; opacity: .88; }
+    .section4 .qgis-link {
+      background: #2b6cb0;
+      color: #fff;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,.35);
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .section4 .qgis-link:hover { background: #1e4e8c; }
+    .section4 .qgis-body { padding: 18px; }
+    .section4 iframe {
+      display: block;
+      width: 100%;
+      height: 600px;
+      border: 1px solid #d9e0e7;
+      border-radius: 6px;
+    }
+    .section4 .qgis-nota { margin: 10px 0 0; font-size: .84rem; color: #666; }
+
+    /* Espacios reservados para las secciones pendientes */
+    .pending-card {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px;
+      background: #fff;
+      border: 1px dashed #9aafc3;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.05);
+    }
+    .pending-card h2 { margin-top: 0; color: #1b3a57; }
+    .pending-card p { line-height: 1.55; }
+
+    @media (max-width: 780px) {
+      body { padding: 12px; }
+      .section1 .cv-body { grid-template-columns: 1fr; }
+      .section2 .visor-body { flex-direction: column; height: auto; }
+      .section2 #panel-capas { width: 100%; }
+      .section2 #map { height: 430px; min-height: 430px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h1 class="app-title">Plataforma geoespacial — Huarina</h1>
+
+    <nav class="main-nav" aria-label="Navegación principal">
+      <button class="nav-button active" type="button" data-section="seccion1">Sección 1 · Perfil</button>
+      <button class="nav-button" type="button" data-section="seccion2">Sección 2 · Visor WMS</button>
+      <button class="nav-button" type="button" data-section="seccion3">Sección 3 · Descargas KML</button>
+      <button class="nav-button" type="button" data-section="seccion4">Sección 4 · Mapa QGIS Cloud</button>
+    </nav>
+
+    <!-- SECCIÓN 1: contenido original de seccion1_visor.html -->
+    <section id="seccion1" class="page-section section1 active">
+      <div class="cv-card">
+        <div class="cv-header">
+          <img
+            class="cv-photo"
+            src="https://images.pexels.com/photos/38889923/pexels-photo-38889923/free-photo-of-retrato-profesional-de-un-empresario.jpeg?cs=tinysrgb&dpr=1&w=500"
+            alt="Fotografía de Eduardo Castañeta Guillen"
+          >
+          <div>
+            <h1>Eduardo Castañeta Guillen</h1>
+            <p>Especialista en Teledetección, SIG y Geodesia — La Paz, Bolivia</p>
+          </div>
+        </div>
+
+        <div class="cv-body">
+          <aside class="cv-side">
+            <h2>Datos</h2>
+            <ul>
+              <li><strong>Ubicación:</strong> La Paz, Bolivia</li>
+              <li><strong>Área:</strong> Huarina, Omasuyos</li>
+              <li><strong>SRC:</strong> UTM 19S (EPSG:32719)</li>
+            </ul>
+
+            <h2>Herramientas</h2>
+            <div>
+              <span class="tag">Google Earth Engine</span>
+              <span class="tag">GeoServer</span>
+              <span class="tag">ArcMap</span>
+              <span class="tag">OpenLayers</span>
+              <span class="tag">WMS / WFS</span>
+            </div>
+          </aside>
+
+          <main>
+            <h2>Perfil</h2>
+            <p>Gestión de información geoespacial, análisis multitemporal con Sentinel-2, publicación de servicios WMS/WFS y administración de evaluaciones académicas.</p>
+
+            <h2>Formación</h2>
+            <div class="item">
+              <strong>Maestría en Teledetección y SIG (Versión VI)</strong>
+              <div class="meta">Universidad Andina Simón Bolívar (UASB) | 2025 – 2026</div>
+            </div>
+
+            <h2>Experiencia</h2>
+            <div class="item">
+              <strong>Jefe de la Sub Sección Evaluaciones</strong>
+              <div class="meta">Unidad Académica | 2026</div>
+              <p>Supervisión de procesos de Evaluación Intelectual de admisión, sorteos y consolidación de calificaciones.</p>
+            </div>
+            <div class="item">
+              <strong>Cartografía y NDVI Huarina</strong>
+              <div class="meta">Huarina, La Paz | 2026</div>
+              <p>Comparación NDVI 2020–2026 y capas <code>castaneta:Huarina</code>, <code>areas_de_equipamiento</code>, <code>vias_huarina</code>, <code>red_geodesica_huarina</code> y <code>castanetamapa</code>.</p>
+            </div>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: contenido original de seccion2_visor.html -->
+    <section id="seccion2" class="page-section section2">
+      <div class="visor-card">
+        <div class="visor-header">
+          <div>
+            <h1>Visor WMS en OpenLayers — Huarina</h1>
+            <p>4 capas WMS (espacio <code>castaneta</code>) con control de transparencia</p>
+          </div>
+          <button class="btn-center" id="btn-centrar" type="button">Centrar en Huarina</button>
+        </div>
+
+        <div class="visor-body">
+          <aside id="panel-capas">
+            <h2>Capas (4 Capas WMS)</h2>
+
+            <div class="control-capa">
+              <label><input type="checkbox" id="chk-base" checked> Municipio de Huarina</label>
+              <div class="tipo-capa">Mapa base · <code>castaneta:Huarina</code></div>
+              <div class="slider-box">
+                <span>Opacidad:</span>
+                <input type="range" id="op-base" min="0" max="1" step="0.05" value="1">
+                <span id="val-base">100%</span>
+              </div>
+            </div>
+
+            <div class="control-capa">
+              <label><input type="checkbox" id="chk-poly" checked> Áreas de Equipamiento</label>
+              <div class="tipo-capa">Polígonos · <code>castaneta:areas_de_equipamiento</code></div>
+              <div class="slider-box">
+                <span>Opacidad:</span>
+                <input type="range" id="op-poly" min="0" max="1" step="0.05" value="0.8">
+                <span id="val-poly">80%</span>
+              </div>
+            </div>
+
+            <div class="control-capa">
+              <label><input type="checkbox" id="chk-line" checked> Vías Huarina</label>
+              <div class="tipo-capa">Líneas · <code>castaneta:vias_huarina</code></div>
+              <div class="slider-box">
+                <span>Opacidad:</span>
+                <input type="range" id="op-line" min="0" max="1" step="0.05" value="1">
+                <span id="val-line">100%</span>
+              </div>
+            </div>
+
+            <div class="control-capa">
+              <label><input type="checkbox" id="chk-point" checked> Red Geodésica Huarina</label>
+              <div class="tipo-capa">Puntos · <code>castaneta:red_geodesica_huarina</code></div>
+              <div class="slider-box">
+                <span>Opacidad:</span>
+                <input type="range" id="op-point" min="0" max="1" step="0.05" value="1">
+                <span id="val-point">100%</span>
+              </div>
+            </div>
+
+            <div class="control-capa">
+              <label><input type="checkbox" id="chk-osm" checked> OpenStreetMap (referencia)</label>
+              <div class="tipo-capa">Fondo base externo</div>
+              <div class="slider-box">
+                <span>Opacidad:</span>
+                <input type="range" id="op-osm" min="0" max="1" step="0.05" value="1">
+                <span id="val-osm">100%</span>
+              </div>
+            </div>
+          </aside>
+
+          <div id="map" aria-label="Mapa de Huarina"></div>
+        </div>
+        <div id="diagnostico">Estado WMS: esperando respuesta de teselas. Si una capa falla, revisa F12 → Network → GetMap.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: Gestión de descargas KML -->
+    <section id="seccion3" class="page-section section3">
+      <div class="descargas-card">
+        <div class="descargas-header">
+          <h1>Gestión de descargas KML — GeoServer IDESINDE</h1>
+          <p>
+            Vista previa de referencia:
+            <a href="https://geoserver.idesinde.com:8443/geoserver/web/wicket/bookmarkable/org.geoserver.web.demo.MapPreviewPage?0&filter=false" target="_blank" rel="noopener">MapPreviewPage (IDESINDE)</a>
+          </p>
+        </div>
+
+        <div class="descargas-body">
+          <div class="panel" id="descargas-geoserver">
+            <h2>Descargas por estudiante</h2>
+            <p class="meta">Pulsa el botón <strong>KML</strong> de cada capa para descargarla vía WFS 2.0.0.</p>
+            <div class="controls">
+              <input id="filtro" type="search" placeholder="Filtrar por apellido o capa..." aria-label="Filtrar">
+            </div>
+            <div class="grid" id="cards"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Sincronizar capas desde GetCapabilities (opcional)</h2>
+            <p class="meta">
+              Pega el XML de <code>GetCapabilities</code> (WFS o WMS) para extraer los espacios de trabajo y capas de todos los estudiantes.
+            </p>
+            <textarea id="xmlInput" rows="4" placeholder="Pega aquí el XML de GetCapabilities..."></textarea>
+            <div class="controls">
+              <button class="btn" id="btnParse" type="button">Cargar capas desde XML</button>
+            </div>
+            <div class="status" id="status"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: mapa de QGIS Cloud -->
+    <section id="seccion4" class="page-section section4">
+      <div class="qgis-card">
+        <div class="qgis-header">
+          <div>
+            <h1>Mapa en QGIS Cloud — Huarina</h1>
+            <p>Capas: Huarina, red geodésica, vías y áreas de equipamiento</p>
+          </div>
+          <a class="qgis-link" href="https://qgiscloud.com/Franko26/QGisCloud/?t=QGisCloud&amp;l=Huarina%2Cred_geodesica_huarina%2Cvias_huarina%2Careas_de_equipamiento&amp;bl=&amp;e=-69%2C-16%2C-69%2C-16" target="_blank" rel="noopener">Abrir en pantalla completa</a>
+        </div>
+        <div class="qgis-body">
+          <iframe
+            src="https://qgiscloud.com/Franko26/QGisCloud/?t=QGisCloud&amp;l=Huarina%2Cred_geodesica_huarina%2Cvias_huarina%2Careas_de_equipamiento&amp;bl=&amp;e=-69%2C-16%2C-69%2C-16"
+            title="Mapa de Huarina en QGIS Cloud"
+            loading="lazy"
+            allowfullscreen></iframe>
+          <p class="qgis-nota">Mapa publicado con QGIS Cloud. Si no se muestra, usa el botón «Abrir en pantalla completa».</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ol@v10.2.1/dist/ol.js"></script>
+  <script>
+    // Navegación entre las cuatro secciones.
+    const navButtons = document.querySelectorAll('.nav-button');
+    const sections = document.querySelectorAll('.page-section');
+
+    navButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const targetId = button.dataset.section;
+
+        navButtons.forEach(item => item.classList.toggle('active', item === button));
+        sections.forEach(section => {
+          section.classList.toggle('active', section.id === targetId);
+        });
+
+        // OpenLayers necesita recalcular el tamaño cuando el mapa pasa de oculto a visible.
+        if (targetId === 'seccion2' && window.huarinaMap) {
+          setTimeout(() => window.huarinaMap.updateSize(), 50);
+        }
+      });
+    });
+
+    // Configuración del visor WMS de la sección 2.
+    // La referencia funcional usa UTM zona 19 Sur (EPSG:32719).
+    proj4.defs(
+      'EPSG:32719',
+      '+proj=utm +zone=19 +south +datum=WGS84 +units=m +no_defs +type=crs'
+    );
+    ol.proj.proj4.register(proj4);
+
+    const WMS_URL = 'https://geoserver.idesinde.com:8443/geoserver/castaneta/wms';
+    const PROJ_UTM = ol.proj.get('EPSG:32719');
+    const PROJ_GEO = ol.proj.get('EPSG:4326');
+
+    // Centro aproximado de Huarina expresado en UTM 19S.
+    const HUARINA_CENTER = ol.proj.transform(
+      ol.proj.fromLonLat([-68.62, -16.20]),
+      'EPSG:3857',
+      'EPSG:32719'
+    );
+
+    const diag = document.getElementById('diagnostico');
+    const errores = new Set();
+
+    function crearCapaWMS(layerName, opacity, zIndex, sourceProjection) {
+      const source = new ol.source.TileWMS({
+        url: WMS_URL,
+        projection: sourceProjection,
+        params: {
+          SERVICE: 'WMS',
+          VERSION: '1.1.0',
+          REQUEST: 'GetMap',
+          LAYERS: layerName,
+          STYLES: '',
+          FORMAT: 'image/png',
+          TRANSPARENT: true,
+          SRS: sourceProjection.getCode()
+        },
+        serverType: 'geoserver'
+        // No se fuerza crossOrigin: 'anonymous'.
+        // Las imágenes WMS pueden visualizarse desde otro dominio sin CORS;
+        // exigir CORS aquí puede bloquearlas si GeoServer no envía esa cabecera.
+      });
+
+      source.on('tileloaderror', () => {
+        errores.add(layerName);
+        diag.textContent = 'No se pudo cargar la capa: ' +
+          Array.from(errores).join(', ') +
+          '. Comprueba el servicio WMS y la disponibilidad de GeoServer.';
+      });
+
+      source.on('tileloadend', () => {
+        if (errores.size === 0) {
+          diag.textContent = 'Estado WMS: GeoServer entregó una tesela de ' + layerName +
+            '. Sistema de referencia del mapa: EPSG:32719.';
+        }
+      });
+
+      return new ol.layer.Tile({ source, opacity, zIndex });
+    }
+
+    // OpenStreetMap se conserva como referencia; proj4 permite reproyectarlo a UTM 19S.
+    const osmLayer = new ol.layer.Tile({
+      source: new ol.source.OSM(),
+      opacity: 1,
+      zIndex: 0
+    });
+
+    // Nombres de capas y SRC tomados de las solicitudes GetMap del archivo de referencia.
+    const baseLayer = crearCapaWMS('castaneta:Huarina', 1, 1, PROJ_UTM);
+    const polyLayer = crearCapaWMS('castaneta:areas_de_equipamiento', 0.8, 2, PROJ_GEO);
+    const lineLayer = crearCapaWMS('castaneta:vias_huarina', 1, 3, PROJ_UTM);
+    const pointLayer = crearCapaWMS('castaneta:red_geodesica_huarina', 1, 4, PROJ_UTM);
+
+    const map = new ol.Map({
+      target: 'map',
+      layers: [osmLayer, baseLayer, polyLayer, lineLayer, pointLayer],
+      view: new ol.View({
+        projection: PROJ_UTM,
+        center: HUARINA_CENTER,
+        zoom: 12
+      })
+    });
+    window.huarinaMap = map;
+
+    document.getElementById('btn-centrar').addEventListener('click', () => {
+      map.getView().animate({ center: HUARINA_CENTER, zoom: 12, duration: 300 });
+    });
+
+    function conectarControles(layer, chkId, sliderId, valId) {
+      const chk = document.getElementById(chkId);
+      const slider = document.getElementById(sliderId);
+      const valLabel = document.getElementById(valId);
+
+      chk.addEventListener('change', () => layer.setVisible(chk.checked));
+      slider.addEventListener('input', () => {
+        const valor = parseFloat(slider.value);
+        layer.setOpacity(valor);
+        valLabel.textContent = Math.round(valor * 100) + '%';
+      });
+    }
+
+    conectarControles(baseLayer, 'chk-base', 'op-base', 'val-base');
+    conectarControles(polyLayer, 'chk-poly', 'op-poly', 'val-poly');
+    conectarControles(lineLayer, 'chk-line', 'op-line', 'val-line');
+    conectarControles(pointLayer, 'chk-point', 'op-point', 'val-point');
+    conectarControles(osmLayer, 'chk-osm', 'op-osm', 'val-osm');
+  </script>
+
+  <script>
+    // Sección 3: gestión de descargas KML (aislada en una IIFE para no chocar con otras variables).
+    (function () {
+      const BASE_URL = "https://geoserver.idesinde.com:8443/geoserver";
+
+      // Añade aquí el apellido, workspace y capas de cada estudiante del curso.
+      const ESTUDIANTES = [
+        {
+          apellido: "Castañeta",
+          workspace: "castaneta",
+          capas: ["castanetamapa", "Huarina", "areas_de_equipamiento", "red_geodesica_huarina", "vias_huarina"]
+        }
+      ];
+
+      function buildKmlUrl(workspace, layer) {
+        const params = new URLSearchParams({
+          service: "WFS",
+          version: "2.0.0",
+          request: "GetFeature",
+          typeNames: workspace + ":" + layer,
+          outputFormat: "application/vnd.google-earth.kml+xml"
+        });
+        return BASE_URL + "/" + workspace + "/ows?" + params.toString();
+      }
+
+      function render(data, filterText) {
+        const q = (filterText || "").trim().toLowerCase();
+        const container = document.getElementById("cards");
+        container.innerHTML = "";
+
+        const filtered = data
+          .map((st) => ({
+            ...st,
+            capas: st.capas.filter(
+              (c) => !q || st.apellido.toLowerCase().includes(q) || st.workspace.toLowerCase().includes(q) || c.toLowerCase().includes(q)
+            )
+          }))
+          .filter((st) => st.capas.length > 0);
+
+        for (const st of filtered) {
+          const card = document.createElement("article");
+          card.className = "student-card";
+          card.innerHTML =
+            "<h3>" + st.apellido + "</h3>" +
+            '<div class="workspace">Workspace: <code>' + st.workspace + "</code></div>" +
+            st.capas.map((capa) =>
+              '<div class="layer-row"><span><code>' + capa + "</code></span>" +
+              '<a class="btn" href="' + buildKmlUrl(st.workspace, capa) + '" target="_blank" rel="noopener" download="' + st.workspace + "_" + capa + '.kml">KML</a></div>'
+            ).join("");
+          container.appendChild(card);
+        }
+      }
+
+      document.getElementById("filtro").addEventListener("input", (e) => render(ESTUDIANTES, e.target.value));
+
+      document.getElementById("btnParse").addEventListener("click", () => {
+        const raw = document.getElementById("xmlInput").value.trim();
+        const status = document.getElementById("status");
+        if (!raw) { status.textContent = "Pega primero un XML de GetCapabilities."; return; }
+        try {
+          const doc = new DOMParser().parseFromString(raw, "application/xml");
+          const names = [...doc.querySelectorAll("FeatureType > Name, Layer > Name")]
+            .map((el) => el.textContent.trim())
+            .filter((n) => n.includes(":"));
+
+          const grouped = new Map();
+          for (const full of names) {
+            const [ws, layer] = full.split(":");
+            const apellido = ws.charAt(0).toUpperCase() + ws.slice(1);
+            if (!grouped.has(ws)) grouped.set(ws, { apellido, workspace: ws, capas: [] });
+            if (!grouped.get(ws).capas.includes(layer)) grouped.get(ws).capas.push(layer);
+          }
+
+          const parsed = [...grouped.values()];
+          if (!parsed.length) { status.textContent = "No se encontraron capas con formato workspace:capa."; return; }
+          ESTUDIANTES.length = 0;
+          ESTUDIANTES.push(...parsed);
+          render(ESTUDIANTES, document.getElementById("filtro").value);
+          status.textContent = "Cargados " + parsed.length + " espacios de trabajo.";
+        } catch (err) {
+          status.textContent = "Error al parsear el XML.";
+        }
+      });
+
+      render(ESTUDIANTES, "");
+    })();
+  </script>
+</body>
+</html>
